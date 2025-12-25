@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>夢境織室 | 周公解夢五感療癒</title>
+    <style>
+        :root {
+            --primary-dark: #1a1a2e;
+            --accent-gold: #e9c46a;
+            --text-light: #f1f1f1;
+        }
+
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--primary-dark);
+            color: var(--text-light);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            padding: 20px;
+            z-index: 10;
+        }
+
+        h1 { font-size: 2.5rem; margin-bottom: 10px; color: var(--accent-gold); }
+        p.subtitle { opacity: 0.8; margin-bottom: 30px; }
+
+        .input-group {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        textarea {
+            width: 100%;
+            height: 100px;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid var(--accent-gold);
+            color: white;
+            font-size: 1.1rem;
+            resize: none;
+            outline: none;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background: var(--accent-gold);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover { transform: scale(1.05); box-shadow: 0 0 15px var(--accent-gold); }
+
+        /* 結果頁面樣式 */
+        #result {
+            display: none;
+            animation: fadeIn 1s ease;
+        }
+
+        .sense-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .sense-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 12px;
+            border-left: 4px solid var(--accent-gold);
+        }
+
+        .sense-card strong { color: var(--accent-gold); display: block; margin-bottom: 5px; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 裝飾背景 */
+        .stars { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+    </style>
+</head>
+<body>
+
+    <canvas class="stars" id="starCanvas"></canvas>
+
+    <div class="container">
+        <div id="home">
+            <h1>夢境織室</h1>
+            <p class="subtitle">輸入昨晚的夢，為您調配專屬的五感放鬆處方</p>
+            <div class="input-group">
+                <textarea id="dreamInput" placeholder="描述您的夢境... (例如：我夢見在森林裡迷路、夢見掉牙齒、夢見飛起來)"></textarea>
+                <br>
+                <button onclick="analyzeDream()">解析夢境並生成療癒方案</button>
+            </div>
+        </div>
+
+        <div id="result">
+            <h2 id="dreamTitle">解析中...</h2>
+            <p id="dreamAnalysis" style="line-height: 1.6;"></p>
+            <hr style="opacity: 0.3; margin: 20px 0;">
+            <h3>專屬五感建議</h3>
+            <div class="sense-grid" id="senseDetails">
+                </div>
+            <br>
+            <button onclick="location.reload()" style="background: transparent; color: white; border: 1px solid white;">重新輸入</button>
+        </div>
+    </div>
+
+    <script>
+        const dreamData = {
+            "追": {
+                interpretation: "夢見被追逐反映了您近期在現實生活中感受到的壓力或逃避的情緒。這是一個提醒您放慢腳步、找回安全感的訊號。",
+                visual: "天花板投影：緩慢飄動的白雲，營造穩定感。",
+                audio: "聽覺：粉紅噪音或心跳頻率的低音聲波。",
+                smell: "嗅覺：寶寶香（麝香、鳶尾花），重拾被包圍的安心感。",
+                taste: "味覺：暖熱的洋甘菊茶，舒緩神經。",
+                touch: "觸覺：重力毯或溫熱電毯，給予身體紮實的包裹感。"
+            },
+            "飛": {
+                interpretation: "夢見飛翔象徵自由、渴望突破現狀或事態發展順利。您的靈魂正處於高昂狀態，需要穩定的能量來支撐。",
+                visual: "天花板投影：深邃星空與極光，延伸視覺邊界。",
+                audio: "聽覺：寧靜的頌缽聲或空靈的鋼琴曲。",
+                smell: "嗅覺：森林系雪松調，幫助思緒落地。",
+                taste: "味覺：溫熱紅棗茶，補氣且安神。",
+                touch: "觸覺：高支數純棉床單，如雲朵般輕盈柔順。"
+            },
+            "水": {
+                interpretation: "水象徵情感與潛意識。清澈的水代表內心明朗，渾濁的水則提醒您需要清理情緒雜質。",
+                visual: "天花板投影：水底波光粼粼的畫面，模擬母體環境。",
+                audio: "聽覺：海浪拍打沙灘的聲音，安穩頻率。",
+                smell: "嗅覺：海洋鹽香或薄荷，帶來清爽感。",
+                taste: "味覺：薄荷蜂蜜水，清爽解憂。",
+                touch: "觸覺：採用涼感床套，保持體表溫度合宜舒適。"
+            }
+        };
+
+        const defaultData = {
+            interpretation: "夢境是潛意識的整理。這代表您目前正處於一個轉變期，需要更多的休息與自我覺察。",
+            visual: "天花板投影：柔和的幾何光影流動。",
+            audio: "聽覺：低頻率的阿爾法腦波音樂。",
+            smell: "嗅覺：經典薰衣草與麝香，安定心神。",
+            taste: "味覺：溫開水或淡草本茶。",
+            touch: "觸覺：試躺記憶棉床墊，感受身體被完整支撐。"
+        };
+
+        function analyzeDream() {
+            const input = document.getElementById('dreamInput').value;
+            if (!input) { alert("請分享您的夢境"); return; }
+
+            document.getElementById('home').style.display = 'none';
+            document.getElementById('result').style.display = 'block';
+
+            let match = defaultData;
+            let title = "夢境的五感指引";
+
+            // 簡單關鍵字匹配
+            for (let key in dreamData) {
+                if (input.includes(key)) {
+                    match = dreamData[key];
+                    title = `關於「${key}」的夢：療癒處方`;
+                    break;
+                }
+            }
+
+            document.getElementById('dreamTitle').innerText = title;
+            document.getElementById('dreamAnalysis').innerText = match.interpretation;
+
+            const senseDetails = document.getElementById('senseDetails');
+            senseDetails.innerHTML = `
+                <div class="sense-card"><strong>視覺</strong>${match.visual}</div>
+                <div class="sense-card"><strong>聽覺</strong>${match.audio}</div>
+                <div class="sense-card"><strong>嗅覺</strong>${match.smell}</div>
+                <div class="sense-card"><strong>味覺</strong>${match.taste}</div>
+                <div class="sense-card" style="grid-column: span 2;"><strong>觸覺</strong>${match.touch}</div>
+            `;
+        }
+
+        // 背景星星動畫
+        const canvas = document.getElementById('starCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const stars = [];
+
+        for(let i=0; i<100; i++) {
+            stars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                size: Math.random() * 2,
+                opacity: Math.random()
+            });
+        }
+
+        function drawStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            stars.forEach(s => {
+                ctx.fillStyle = `rgba(255, 255, 255, ${s.opacity})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.size, 0, Math.PI*2);
+                ctx.fill();
+                s.opacity += (Math.random() - 0.5) * 0.05;
+                if(s.opacity < 0) s.opacity = 0;
+                if(s.opacity > 1) s.opacity = 1;
+            });
+            requestAnimationFrame(drawStars);
+        }
+        drawStars();
+    </script>
+</body>
+</html>
